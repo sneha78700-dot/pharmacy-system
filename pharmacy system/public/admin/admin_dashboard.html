@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Pharmacy Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="dashboard_style.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><a href="admin_dashboard.html" class="active"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+        <li><a href="admin_list.html"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+        <li><a href="admin_user.html"><i class="fa-solid fa-users"></i><span>Suppliers</span></a></li>
+        <li><a href="admin_stock.html"><i class="fa-solid fa-box-archive"></i><span>Stock Control</span></a></li>
+        <li><a href="admin_billing.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+        <li><a href="admin_history.html"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+        <li class="menu-title"><span>Reports & Logs</span></li>
+        <li><a href="admin_reportsales.html"><i class="fa-solid fa-chart-line"></i><span>Sales Report</span></a></li>
+        <li><a href="admin_stockreport.html"><i class="fa-solid fa-chart-pie"></i><span>Stock Report</span></a></li>
+        <li><a href="admin_profit.html"><i class="fa-solid fa-sack-dollar"></i><span>Profit Report</span></a></li>
+        <li><a href="activitylog.html"><i class="fa-solid fa-clipboard-list"></i><span>Activity Log</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Admin Dashboard</span>
+        </div>
+        <div class="user-profile">
+          <i class="fa-solid fa-user-circle"></i>
+        </div>
+      </header>
+
+      <div id="page-content">
+        <section class="dashboard-overview">
+          <h2>Admin Overview</h2>
+          <div class="cards-container">
+            <div class="stat-card">
+              <div class="icon-box bg-blue"><i class="fa-solid fa-capsules"></i></div>
+              <div class="info">
+                <h3>Total Medicines</h3>
+                <p id="medicines">0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-green"><i class="fa-solid fa-truck-fast"></i></div>
+              <div class="info">
+                <h3>Total Suppliers</h3>
+                <p id="suppliers">0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-orange"><i class="fa-solid fa-triangle-exclamation"></i></div>
+              <div class="info">
+                <h3>Expiry Alerts</h3>
+                <p id="expiry">0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-red"><i class="fa-solid fa-box-open"></i></div>
+              <div class="info">
+                <h3>Low Stock</h3>
+                <p id="lowStock">0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-purple"><i class="fa-solid fa-file-invoice"></i></div>
+              <div class="info">
+                <h3>Total Invoices</h3>
+                <p id="invoices">0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-cyan"><i class="fa-solid fa-money-bill-wave"></i></div>
+              <div class="info">
+                <h3>Total Expenses</h3>
+                <p id="expenses">₹0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-pink"><i class="fa-solid fa-dollar-sign"></i></div>
+              <div class="info">
+                <h3>Today’s Sales</h3>
+                <p id="todaySales">₹0</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="reports-section">
+          <h2>Quick Reports</h2>
+          <div class="reports-container">
+            <div class="report-box">
+              <i class="fa-solid fa-chart-line"></i>
+              <a href="admin_reportsales.html"><span>Sales Report</span></a>
+            </div>
+            <div class="report-box">
+              <i class="fa-solid fa-file-invoice-dollar"></i>
+              <a href="admin_profit.html"><span>Profit Report</span></a>
+            </div>
+            <div class="report-box">
+              <i class="fa-solid fa-boxes-stacked"></i>
+              <a href="admin_stockreport.html"><span>Stock Report</span></a>
+            </div>
+            <div class="report-box">
+              <i class="fa-solid fa-clipboard-list"></i>
+              <a href="activitylog.html"><span>Activity Log</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const toggleButton = document.getElementById('sidebar-toggle');
+      const sidebar = document.getElementById('sidebar');
+      const mainContent = document.getElementById('main-content');
+
+      if (toggleButton && sidebar && mainContent) {
+        toggleButton.addEventListener('click', () => {
+          sidebar.classList.toggle('collapsed');
+          mainContent.classList.toggle('collapsed');
+        });
+      }
+
+      async function loadStats() {
+        try {
+          const res = await fetch("/dashboard/stats");
+          const data = await res.json();
+
+          document.getElementById("medicines").textContent = data.medicines;
+          document.getElementById("suppliers").textContent = data.suppliers;
+          document.getElementById("expiry").textContent = data.expiry;
+          document.getElementById("lowStock").textContent = data.lowStock;
+          document.getElementById("invoices").textContent = data.invoices;
+          document.getElementById("expenses").textContent = "₹" + data.expenses;
+          document.getElementById("todaySales").textContent = "₹" + data.todaySales;
+        } catch (err) {
+          console.error("❌ Error loading stats:", err);
+        }
+      }
+      loadStats();
+    });
+  </script>
+</body>
+</html>

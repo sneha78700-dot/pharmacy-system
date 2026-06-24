@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profit Report - Pharmacy Management</title>
+  <link rel="stylesheet" href="admin_style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><a href="admin_dashboard.html"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+        <li><a href="admin_list.html"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+        <li><a href="admin_user.html"><i class="fa-solid fa-users"></i><span>Suppliers</span></a></li>
+        <li><a href="admin_stock.html"><i class="fa-solid fa-box-archive"></i><span>Stock Control</span></a></li>
+        <li><a href="admin_billing.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+        <li><a href="admin_history.html"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+        <li class="menu-title"><span>Reports & Logs</span></li>
+        <li><a href="admin_reportsales.html"><i class="fa-solid fa-chart-line"></i><span>Sales Report</span></a></li>
+        <li><a href="admin_stockreport.html"><i class="fa-solid fa-chart-pie"></i><span>Stock Report</span></a></li>
+        <li><a href="admin_profit.html" class="active"><i class="fa-solid fa-sack-dollar"></i><span>Profit Report</span></a></li>
+        <li><a href="activitylog.html"><i class="fa-solid fa-clipboard-list"></i><span>Activity Log</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Admin</span>
+        </div>
+        <div class="user-profile">
+          <i class="fa-solid fa-user-circle"></i>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <h2>Profit Report</h2>
+                <div class="summary-card">
+  <h3>Profit Summary</h3>
+  <div class="summary-grid">
+    <div class="summary-item">
+      <strong>Total Sales</strong>
+      <span>₹0</span>
+    </div>
+    <div class="summary-item">
+      <strong>Total Purchases</strong>
+      <span>₹0</span>
+    </div>
+    <div class="summary-item">
+      <strong>Total Profit</strong>
+      <span class="profit-positive">₹0</span>
+    </div>
+    <div class="summary-item">
+      <strong>Profit Margin</strong>
+      <span>0%</span>
+    </div>
+  </div>
+</div>
+
+        <!-- Profit Report Table -->
+        <div class="card">
+          <h3>Detailed Profit Report</h3>
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>Invoice No</th>
+                <th>Medicine</th>
+                <th>Quantity Sold</th>
+                <th>Sale Price</th>
+                <th>Purchase Price</th>
+                <th>Total Sales</th>
+                <th>Total Purchase</th>
+                <th>Profit</th>
+              </tr>
+            </thead> 
+            <tbody>
+              
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+const API_URL = "http://localhost:3000/profitreport";
+
+    document.addEventListener('DOMContentLoaded', function() {
+      const toggleButton = document.getElementById('sidebar-toggle');
+      const sidebar = document.getElementById('sidebar');
+      const mainContent = document.getElementById('main-content');
+
+      toggleButton.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        mainContent.classList.toggle('collapsed');
+      });
+    });
+     async function loadProfitReport() {
+  try {
+    const res = await fetch("http://localhost:3000/profitreport");
+    if (!res.ok) {
+      throw new Error(`HTTP error! status: ${res.status}`);
+    }
+    
+    const data = await res.json();
+    
+    // Format currency
+    const formatCurrency = (amount) => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2
+      }).format(amount).replace("INR", "₹");
+    };
+
+    // Update summary cards
+    document.querySelector('.summary-item:nth-child(1) span').textContent = 
+      formatCurrency(data.summary.totalSales);
+    document.querySelector('.summary-item:nth-child(2) span').textContent = 
+      formatCurrency(data.summary.totalPurchases);
+    document.querySelector('.summary-item:nth-child(3) span').textContent = 
+      formatCurrency(data.summary.totalProfit);
+    document.querySelector('.summary-item:nth-child(4) span').textContent = 
+      `${data.summary.profitMargin}%`;
+    const profitElement = document.querySelector('.summary-item:nth-child(3) span');
+    profitElement.className = data.summary.totalProfit >= 0 ? 'profit-positive' : 'profit-negative';
+    const tbody = document.querySelector(".stock-table tbody");
+    tbody.innerHTML = "";
+
+    if (!data.details.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" class="text-center">No transactions found</td>
+        </tr>`;
+      return;
+    }
+
+    data.details.forEach(row => {
+      tbody.innerHTML += `
+        <tr>
+          <td>#${row.invoice_no}</td>
+          <td>${row.medicine_name}</td>
+          <td class="text-center">${row.qty_sold}</td>
+          <td class="text-right">${formatCurrency(row.sale_price)}</td>
+          <td class="text-right">${formatCurrency(row.purchase_price)}</td>
+          <td class="text-right">${formatCurrency(row.total_sales)}</td>
+          <td class="text-right">${formatCurrency(row.purchase_price * row.qty_sold)}</td>
+          <td class="text-right ${row.profit >= 0 ? 'profit-positive' : 'profit-negative'}">
+            ${formatCurrency(row.profit)}
+          </td>
+        </tr>`;
+    });
+
+  } catch (err) {
+    console.error("❌ Error loading profit report:", err);
+    document.querySelector(".stock-table tbody").innerHTML = `
+      <tr>
+        <td colspan="8" class="text-center text-danger">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          Failed to load profit report
+        </td>
+      </tr>`;
+  }
+}
+    document.addEventListener("DOMContentLoaded", loadProfitReport);
+
+  </script>
+</body>
+</html>

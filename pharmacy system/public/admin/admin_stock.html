@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Control - Pharmacy System</title>
+  <link rel="stylesheet" href="admin_style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+        <ul class="sidebar-menu">
+                <li><a href="admin_dashboard.html"  data-page="dashboard"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+                <li><a href="admin_list.html" data-page="medicines"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+                <li><a href="admin_user.html" data-page="users"><i class="fa-solid fa-users"></i><span>Suppliers</span></a></li>
+                <li><a href="admin_stock.html"class="active" data-page="stock"><i class="fa-solid fa-box-archive"></i><span>Stock Control</span></a></li>
+                <li><a href="admin_billing.html" data-page="billing"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+                <li><a href="admin_history.html" data-page="purchase"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+                <li class="menu-title"><span>Reports & Logs</span></li>
+                <li><a href="admin_reportsales.html" data-page="reports-sales"><i class="fa-solid fa-chart-line"></i><span>Sales Report</span></a></li>
+                <li><a href="admin_stockreport.html" data-page="reports-stock"><i class="fa-solid fa-chart-pie"></i><span>Stock Report</span></a></li>
+                <li><a href="admin_profit.html" data-page="reports-profit"><i class="fa-solid fa-sack-dollar"></i><span>Profit Report</span></a></li>
+                <li><a href="activitylog.html" data-page="logs"><i class="fa-solid fa-clipboard-list"></i><span>Activity Log</span></a></li>
+            </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Stock Control</span>
+        </div>
+
+        <div class="user-profile">
+                     <i class="fa-solid fa-user-circle"></i>
+                </div>
+      </header>
+
+      <div id="page-content">
+        <h2 class="page-title"><i class="fa-solid fa-box-archive"></i> Manage Stock</h2>
+
+        <!-- Stock Table -->
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Current Stock</th>
+              <th>Reorder Level</th>
+              <th>Expiry Date</th>
+              <th>Status</th>
+              <th>Adjust</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody">
+           </tbody>
+
+        </table>
+      </div>
+      <!-- Adjust Stock Modal -->
+<div id="adjustModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <span class="close-btn" onclick="closeAdjustModal()">&times;</span>
+    <h3 id="modalTitle">Adjust Stock</h3>
+    <p id="medicineName"></p>
+    <input type="number" id="adjustValue" placeholder="Enter quantity" />
+    <button onclick="submitAdjustment()">Submit</button>
+  </div>
+</div>
+
+
+    </main>
+  </div>
+
+  <script>
+    document.getElementById("sidebar-toggle").addEventListener("click", () => {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main-content").classList.toggle("collapsed");
+    });
+  const API_BASE = "http://localhost:3000/stock";
+
+  async function fetchStockList() {
+    try {
+      const res = await fetch(`${API_BASE}/list`);
+      const data = await res.json();
+
+      const tbody = document.getElementById("stockTableBody");
+      tbody.innerHTML = ""; 
+
+      data.forEach(med => {
+        // stock status
+        let statusClass = "in-stock";
+        if (med.stock <= 0) statusClass = "expired";
+        else if (med.stock < 30) statusClass = "low-stock";
+
+        // Add expiry warning class
+        if (med.expiry_date) {
+          const expiryDate = new Date(med.expiry_date);
+          const today = new Date();
+          const thirtyDaysFromNow = new Date();
+          thirtyDaysFromNow.setDate(today.getDate() + 30);
+          
+          if (expiryDate <= thirtyDaysFromNow) {
+            statusClass = "expired";
+          }
+        }
+
+        // Update row template with expiry warning
+        const row = `
+          <tr>
+            <td>${med.medicine_name}</td>
+            <td>${med.stock}</td>
+            <td>30</td>
+            <td class="${statusClass}">${med.expiry_date ? med.expiry_date.split("T")[0] : "-"}</td>
+            <td><span class="status ${statusClass}">${statusClass.replace("-", " ")}</span></td>
+            <td class="stock-actions">
+              <button class="btn-edit" onclick="openAdjustModal(${med.serial_no}, '${med.medicine_name}', 'add')" title="Add Stock">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+              <button class="btn-delete" onclick="openAdjustModal(${med.serial_no}, '${med.medicine_name}', 'remove')" title="Remove Stock">
+                <i class="fa-solid fa-minus"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+      checkExpiryDates(data);
+
+    } catch (err) {
+      console.error("❌ Error loading stock:", err);
+    }
+  }
+async function checkExpiryDates(medicines) {
+  const adminEmail = localStorage.getItem("email");
+  
+  if (!adminEmail) {
+    console.error("Admin email not found");
+    return;
+  }
+
+  const today = new Date();
+  const thirtyDaysFromNow = new Date();
+  thirtyDaysFromNow.setDate(today.getDate() + 30);
+
+  medicines.forEach(med => {
+    if (!med.expiry_date) return;
+
+    const expiryDate = new Date(med.expiry_date);
+    if (expiryDate <= thirtyDaysFromNow) {
+      // Calculate days remaining
+      const daysRemaining = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+      
+      if (daysRemaining > 0) {
+        // Compose email for medicines expiring soon
+        const subject = encodeURIComponent(`Medicine Expiring Soon - ${med.medicine_name}`);
+        const body = encodeURIComponent(`Dear Admin,
+
+Warning: The following medicine is expiring soon:
+
+Medicine Name: ${med.medicine_name}
+Current Stock: ${med.stock}
+Expiry Date: ${med.expiry_date.split('T')[0]}
+Days Remaining: ${daysRemaining}
+
+Please arrange for replacement stock before expiry.
+
+Best regards,
+PharmaSys System`);
+
+        // Open email client with admin's email from localStorage
+        window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${adminEmail}&su=${subject}&body=${body}`, '_blank');
+      }
+    }
+  });
+}
+
+let currentSerial = null;
+  let currentAction = null;
+
+  function openAdjustModal(serial, name, action) {
+    currentSerial = serial;
+    currentAction = action;
+    document.getElementById("medicineName").innerText = `Medicine: ${name}`;
+    document.getElementById("adjustValue").value = "";
+    document.getElementById("adjustModal").style.display = "block";
+  }
+
+  function closeAdjustModal() {
+    document.getElementById("adjustModal").style.display = "none";
+  }
+
+  async function submitAdjustment() {
+    const value = parseInt(document.getElementById("adjustValue").value);
+    if (isNaN(value) || value <= 0) {
+      alert("Enter a valid number");
+      return;
+    }
+
+    const change = currentAction === "add" ? value : -value;
+
+    try {
+      await fetch(`${API_BASE}/adjust/${currentSerial}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ change })
+      });
+
+      closeAdjustModal();
+      fetchStockList(); 
+    } catch (err) {
+      console.error("❌ Error adjusting stock:", err);
+    }
+  }
+  fetchStockList();
+  </script>
+</body>
+</html>

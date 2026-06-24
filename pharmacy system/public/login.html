@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pharmacy Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="main-container">
+        
+        <div class="illustration-panel">
+            <img src="medicine.jpg" alt="Medicine Illustration">
+        </div>
+        
+        <div class="form-panel">
+            <form id="login-form">
+            
+                <h2>Welcome</h2>
+                <p>Please enter your credentials to log in.</p>
+                
+                <div class="user-type-toggle">
+                    <input type="radio" id="staff" name="userType" value="staff" checked>
+                    <label for="staff">Staff</label>
+                    <input type="radio" id="admin" name="userType" value="admin">
+                    <label for="admin">Admin</label>
+                </div>
+                
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" required autocomplete="email">
+                </div>
+                
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required autocomplete="current-password">
+                </div>
+                
+                <button type="submit" class="btn-submit">Login</button>
+                
+                <div class="bottom-link">
+                  Don't have an account? <a href="/register.html"> Register Now</a><br>
+                  <a href="/forgot_password.html">Forgot Password?</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+
+            const email = form.email.value;
+            const password = form.password.value;
+            const role = form.userType.value;
+
+            try {
+                // 🔹 Login request
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password, role })
+                });
+
+                const data = await res.json();
+                alert(data.message);
+
+                if (res.ok) {
+                   
+                    await fetch('/api/activity/login', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, role })
+                    });
+
+                    
+                    localStorage.setItem("email", email);
+                    localStorage.setItem("role", role);
+
+                   
+                    if (data.role === 'admin') {
+                        window.location.href = '/admin/admin_dashboard.html';
+                    } else if (data.role === 'staff') {
+                        window.location.href = '/staff/staff_dashboard.html';
+                    }
+                }
+            } catch (err) {
+                console.error("❌ Login error:", err);
+                alert("Something went wrong. Please try again.");
+            }
+        });
+    </script>
+</body>
+</html>

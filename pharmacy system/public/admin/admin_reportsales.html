@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Report - Pharmacy Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="dashboard_style.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><a href="admin_dashboard.html"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+        <li><a href="admin_list.html"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+        <li><a href="admin_user.html"><i class="fa-solid fa-users"></i><span>Suppliers</span></a></li>
+        <li><a href="admin_stock.html"><i class="fa-solid fa-box-archive"></i><span>Stock Control</span></a></li>
+        <li><a href="admin_billing.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+        <li><a href="admin_history.html"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+        <li class="menu-title"><span>Reports & Logs</span></li>
+        <li><a href="admin_reportsales.html" class="active"><i class="fa-solid fa-chart-line"></i><span>Sales Report</span></a></li>
+        <li><a href="admin_stockreport.html"><i class="fa-solid fa-chart-pie"></i><span>Stock Report</span></a></li>
+        <li><a href="admin_profit.html"><i class="fa-solid fa-sack-dollar"></i><span>Profit Report</span></a></li>
+        <li><a href="activitylog.html"><i class="fa-solid fa-clipboard-list"></i><span>Activity Log</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Admin</span>
+        </div>
+        <div class="user-profile">
+          <i class="fa-solid fa-user-circle"></i>
+        </div>
+      </header>
+
+      <div id="page-content">
+                
+        <section class="dashboard-overview">
+          <h2>Sales Overview</h2>
+          <div class="cards-container">
+            <div class="stat-card">
+              <div class="icon-box bg-blue">
+                <i class="fa-solid fa-sack-dollar"></i>
+              </div>
+              <div class="info">
+                <h3>Total Revenue</h3>
+                <p id="totalRevenue">₹ 0</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="icon-box bg-green">
+                <i class="fa-solid fa-file-invoice"></i>
+              </div>
+              <div class="info">
+                <h3>Total Invoices</h3>
+                <p id="totalInvoices">0</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+
+
+        <!-- Filters -->
+       <form id="filterForm">
+  <label>
+    From:
+    <input type="date" id="fromDate">
+  </label>
+  <label>
+    To:
+    <input type="date" id="toDate">
+  </label>
+  <label>
+    Customer:
+    <input type="text" id="customerName" placeholder="Enter customer name">
+  </label>
+  <button type="submit" class="btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Apply</button>
+</form>
+
+          <!-- Sales Table -->
+<section class="report-table">
+  <h2>Sales Records</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Invoice No</th>
+        <th>Customer</th>
+        <th>Total Amount</th>
+        <th>Date</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="salesTableBody">
+    </tbody>
+  </table>
+</section>
+
+<!-- Actions -->
+<section class="report-summary">
+  <button id="printBtn" class="btn-print"><i class="fa-solid fa-print"></i> Print Report</button>
+</section>
+
+    </main>
+  </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const toggleButton = document.getElementById("sidebar-toggle");
+    const sidebar = document.getElementById("sidebar");
+    const mainContent = document.getElementById("main-content");
+
+    toggleButton.addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+      mainContent.classList.toggle("collapsed");
+    });
+    function loadSummary(filters = {}) {
+      let url = "http://localhost:3000/report/sales-summary";
+      const params = new URLSearchParams(filters).toString();
+      if (params) url += `?${params}`;
+
+      fetch(url)
+        .then(res => res.json())
+        .then(data => {
+          document.getElementById("totalRevenue").innerText = `₹ ${data.totalRevenue}`;
+          document.getElementById("totalInvoices").innerText = data.totalInvoices;
+        })
+        .catch(err => console.error("❌ Error loading summary:", err));
+    }
+    function loadSalesTable(filters = {}) {
+      let url = "http://localhost:3000/report/sales-records";
+      const params = new URLSearchParams(filters).toString();
+      if (params) url += `?${params}`;
+
+      fetch(url)
+        .then(res => res.json())
+        .then(rows => {
+          const tbody = document.getElementById("salesTableBody");
+          tbody.innerHTML = "";
+
+          if (!rows || rows.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5">No records found</td></tr>`;
+            return;
+          }
+
+          rows.forEach(r => {
+            const statusClass = r.status === "Paid" ? "completed" : "pending";
+            tbody.innerHTML += `
+              <tr>
+                <td>INV-${r.id}</td>
+                <td>${r.customer}</td>
+                <td>₹ ${r.total}</td>
+                <td>${new Date(r.created_at).toISOString().slice(0,10)}</td>
+                <td><span class="status ${statusClass}">${r.status}</span></td>
+              </tr>
+            `;
+          });
+        })
+        .catch(err => console.error("❌ Error loading table:", err));
+    }
+
+    // First load (without filters)
+    loadSummary();
+    loadSalesTable();
+
+    // Filter Form (with IDs)
+    document.getElementById("filterForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const from = document.getElementById("fromDate").value;
+      const to = document.getElementById("toDate").value;
+      const customer = document.getElementById("customerName").value;
+
+      const filters = { from, to, customer };
+
+      loadSummary(filters);
+      loadSalesTable(filters);
+    });
+
+    // Print Button
+    document.getElementById("printBtn").addEventListener("click", () => {
+      window.print();
+    });
+  });
+</script>
+
+
+</body>
+</html>

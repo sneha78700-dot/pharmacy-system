@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Stock View - Pharmacy System</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><a href="staff_dashboard.html" ><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+        <li><a href="staff_list.html" ><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+        <li><a href="staff_stock.html" class="active"><i class="fa-solid fa-box-archive"></i><span>Stock Check</span></a></li>
+        <li><a href="staff_billing.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+        <li><a href="staff_history.html"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Stock View</span>
+        </div>
+        <div class="user-profile"><i class="fa-solid fa-user-circle"></i></div>
+      </header>
+
+      <div id="page-content">
+        <h2 class="page-title"><i class="fa-solid fa-box-archive"></i> Stock Overview</h2>
+
+        <!-- Stock Table -->
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Medicine</th>
+              <th>Current Stock</th>
+              <th>Reorder Level</th>
+              <th>Expiry Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody">
+            <!-- Rows loaded dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+
+  document.addEventListener('DOMContentLoaded', function() {
+    // Sidebar toggle functionality
+    const toggleButton = document.getElementById('sidebar-toggle');
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.getElementById('main-content');
+  
+    if (toggleButton && sidebar && mainContent) {
+      toggleButton.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        mainContent.classList.toggle('collapsed');
+      });
+    } else {
+      console.error("❌ Sidebar elements not found!");
+    }
+  });
+
+    const API_BASE = "http://localhost:3000/stock";
+
+    async function fetchStockList() {
+      try {
+        const res = await fetch(`${API_BASE}/list`);
+        const data = await res.json();
+
+        const tbody = document.getElementById("stockTableBody");
+        tbody.innerHTML = "";
+
+        data.forEach(med => {
+          
+          let statusClass = "in-stock";
+          if (med.stock <= 0) statusClass = "expired";
+          else if (med.stock < 30) statusClass = "low-stock";
+
+          const row = `
+            <tr>
+              <td>${med.medicine_name}</td>
+              <td>${med.stock}</td>
+              <td>30</td>
+              <td>${med.expiry_date ? med.expiry_date.split("T")[0] : "-"}</td>
+              <td><span class="status ${statusClass}">${statusClass.replace("-", " ")}</span></td>
+            </tr>
+          `;
+          tbody.innerHTML += row;
+        });
+      } catch (err) {
+        console.error("❌ Error loading stock:", err);
+      }
+    }
+    window.addEventListener("DOMContentLoaded", fetchStockList);
+  </script>
+</body>
+</html>

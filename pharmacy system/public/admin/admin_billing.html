@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Billing - Pharmacy Management</title>
+  <link rel="stylesheet" href="admin_style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><a href="admin_dashboard.html"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+        <li><a href="admin_list.html"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+        <li><a href="admin_user.html"><i class="fa-solid fa-users"></i><span>Suppliers</span></a></li>
+        <li><a href="admin_stock.html"><i class="fa-solid fa-box-archive"></i><span>Stock Control</span></a></li>
+        <li><a href="admin_billing.html" class="active"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+        <li><a href="admin_history.html"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+        <li class="menu-title"><span>Reports & Logs</span></li>
+        <li><a href="admin_reportsales.html"><i class="fa-solid fa-chart-line"></i><span>Sales Report</span></a></li>
+        <li><a href="admin_stockreport.html"><i class="fa-solid fa-chart-pie"></i><span>Stock Report</span></a></li>
+        <li><a href="admin_profit.html"><i class="fa-solid fa-sack-dollar"></i><span>Profit Report</span></a></li>
+        <li><a href="activitylog.html"><i class="fa-solid fa-clipboard-list"></i><span>Activity Log</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Admin</span>
+        </div>
+        <div class="user-profile">
+          <i class="fa-solid fa-user-circle"></i>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <h2>Billing</h2>
+
+        <!-- Invoice Form -->
+        <div class="card">
+          <h3>Create Invoice</h3>
+          <form class="billing-form" id="billingForm">
+            <div class="form-group">
+              <label for="customerName">Customer Name:</label>
+              <input type="text" id="customerName" placeholder="Enter customer name" required>
+            </div>
+
+            <div class="form-group">
+              <label for="medicine">Select Medicine:</label>
+              <select id="medicine" name="medicine" required>
+                <option value="">-- Select Medicine --</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="quantity">Quantity:</label>
+              <input type="number" id="quantity" value="1" min="1">
+            </div>
+
+            <div class="form-group">
+              <label for="discount">Discount (%):</label>
+              <input type="number" id="discount" min="0" max="100" value="0">
+            </div>
+
+            <div class="form-group">
+              <label for="total">Total:</label>
+              <input type="text" id="total" placeholder="Auto total" readonly>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-save"></i> Save Invoice
+              </button>
+              <button type="button" class="btn btn-secondary">
+                <i class="fa-solid fa-print"></i> Print
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Past Bills -->
+        <div class="card">
+          <h3>Past Invoices</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Invoice No</th>
+                <th>Customer</th>
+                <th>Medicine</th>
+                <th>Quantity</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+    const toggleButton = document.getElementById('sidebar-toggle');
+    const sidebar = document.getElementById('sidebar');
+    const mainContent = document.getElementById('main-content');
+  
+    toggleButton.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      mainContent.classList.toggle('collapsed');
+    });
+  });
+const API_BASE = "http://localhost:3000/billing";  
+const medicineSelect = document.getElementById("medicine");
+const quantityInput = document.getElementById("quantity");
+const discountInput = document.getElementById("discount");
+const totalInput = document.getElementById("total");
+const customerInput = document.getElementById("customerName");
+let medicines = {};
+
+// Load medicines
+async function loadMedicines() {
+  try {
+    const res = await fetch("http://localhost:3000/api/medicines/list");
+    
+    if (!res.ok) {
+      const text = await res.text();
+      console.error("Server response:", text);
+      throw new Error(`HTTP error! status: ${res.status}`);
+    }
+    
+    const data = await res.json();
+    medicineSelect.innerHTML = "<option value=''>-- Select Medicine --</option>";
+    
+    medicines = {};
+    data.forEach(m => {
+      medicines[m.serial_no] = {
+        price: m.price,
+        stock_remaining: m.stock_remaining
+      };
+      
+      medicineSelect.innerHTML += `
+        <option value="${m.serial_no}">
+          ${m.medicine_name} (${m.capacity}) - ₹${m.price} | Stock: ${m.stock_remaining}
+        </option>
+      `;
+    });
+
+    console.log("✅ Medicines loaded:", data.length);
+  } catch (err) {
+    console.error("❌ Fetch medicines error:", err);
+    alert("Failed to load medicines. Please check if the server is running.");
+  }
+}
+
+// Auto total
+function updateTotal() {
+  const medId = medicineSelect.value;
+  if (!medId) return;
+  const price = medicines[medId].price || 0;
+  const qty = parseInt(quantityInput.value) || 0;
+  const discount = parseFloat(discountInput.value) || 0;
+  let total = qty * price;
+  total -= total * discount / 100;
+  totalInput.value = `₹${total.toFixed(2)}`;
+}
+quantityInput.addEventListener("input", updateTotal);
+discountInput.addEventListener("input", updateTotal);
+medicineSelect.addEventListener("change", updateTotal);
+
+// Save invoice
+document.getElementById("billingForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  
+  const medicine_id = medicineSelect.value;
+  if (!medicine_id) {
+    alert("Please select a medicine");
+    return;
+  }
+
+  const quantity = parseInt(quantityInput.value);
+  const available = medicines[medicine_id].stock_remaining;
+
+  if (quantity > available) {
+    alert(`Not enough stock. Available: ${available}`);
+    return;
+  }
+
+  const data = {
+    customer: customerInput.value,
+    medicine_id: parseInt(medicine_id),
+    quantity: parseInt(quantityInput.value),
+    discount: parseFloat(discountInput.value)
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/add`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+    if (result.success) {
+      alert(`✅ Invoice saved! Total: ₹${result.total}`);
+      e.target.reset();
+      loadMedicines();
+      loadInvoices();
+    } else {
+      alert("❌ " + (result.error || "Failed to save invoice"));
+    }
+  } catch (err) {
+    console.error("❌ Error saving invoice:", err);
+    alert("Failed to save invoice. Please try again.");
+  }
+});
+
+// Load invoices
+async function loadInvoices() {
+  try {
+    const res = await fetch(API_BASE);
+    const invoices = await res.json();
+    if (!Array.isArray(invoices)) return;
+    const tbody = document.querySelector("table tbody");
+    tbody.innerHTML = "";
+    invoices.forEach(inv => {
+      tbody.innerHTML += `
+        <tr>
+          <td>#INV${inv.id.toString().padStart(3,"0")}</td>
+          <td>${inv.customer}</td>
+          <td>${inv.medicine}</td>
+          <td>${inv.quantity}</td>
+          <td>₹${inv.total}</td>
+          <td>${new Date(inv.created_at).toLocaleDateString()}</td>
+          <td>${inv.status}</td>
+        </tr>`;
+    });
+  } catch(err) {
+    console.error("❌ Error fetching invoices:", err);
+  }
+}
+
+// Init
+document.addEventListener("DOMContentLoaded", () => {
+  loadMedicines();
+  loadInvoices();
+});
+</script>
+</body>
+</html>

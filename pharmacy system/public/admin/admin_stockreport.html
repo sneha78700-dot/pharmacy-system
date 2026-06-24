@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Report - Pharmacy Management</title>
+  <link rel="stylesheet" href="admin_style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <i class="fa-solid fa-pills logo-icon"></i>
+        <span class="logo-text">PharmaSys</span>
+      </div>
+      <ul class="sidebar-menu">
+        <li><a href="admin_dashboard.html"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+        <li><a href="admin_list.html"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+        <li><a href="admin_user.html"><i class="fa-solid fa-users"></i><span>Suppliers</span></a></li>
+        <li><a href="admin_stock.html"><i class="fa-solid fa-box-archive"></i><span>Stock Control</span></a></li>
+        <li><a href="admin_billing.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+        <li><a href="admin_history.html"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+        <li class="menu-title"><span>Reports & Logs</span></li>
+        <li><a href="admin_reportsales.html"><i class="fa-solid fa-chart-line"></i><span>Sales Report</span></a></li>
+        <li><a href="admin_stockreport.html" class="active"><i class="fa-solid fa-chart-pie"></i><span>Stock Report</span></a></li>
+        <li><a href="admin_profit.html"><i class="fa-solid fa-sack-dollar"></i><span>Profit Report</span></a></li>
+        <li><a href="activitylog.html"><i class="fa-solid fa-clipboard-list"></i><span>Activity Log</span></a></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Admin</span>
+        </div>
+        <div class="user-profile">
+          <i class="fa-solid fa-user-circle"></i>
+        </div>
+      </header>
+        <!-- Replace the summary card div -->
+        <div class="summary-card">
+          <h3>Stock Summary</h3>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <strong>Total Medicines</strong>
+              <span id="totalMedicines">0</span>
+            </div>
+            <div class="summary-item">
+              <strong>Total Stock Quantity</strong>
+              <span id="totalQty">0</span>
+            </div>
+            <div class="summary-item">
+              <strong>Total Stock Value</strong>
+              <span id="totalValue">₹0</span>
+            </div>
+          </div>
+        </div>
+        
+      <div class="page-content">
+        <h2>Stock Report</h2>
+
+        <!-- Stock Table -->
+        <div class="card">
+          <h3>Available Stock</h3>
+          <table class="stock-table">
+            <thead>
+              <tr>
+                <th>Medicine ID</th>
+                <th>Medicine Name</th>
+                <th>Supplier</th>
+                <th>Stock Remaining</th>
+                <th>Unit Price</th>
+                <th>Total Value</th>
+              </tr>
+            </thead>
+            <tbody id="stockReportBody"></tbody>
+          </table>
+        </div>
+
+        
+      </div>
+    </main>
+  </div>
+
+<script>
+async function loadStockReport() {
+  const tbody = document.getElementById("stockReportBody");
+  
+  try {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center;">
+          <i class="fa-solid fa-spinner fa-spin"></i> Loading stock data...
+        </td>
+      </tr>`;
+
+    const res = await fetch("http://localhost:3000/stockreport");
+    if (!res.ok) {
+      throw new Error(`HTTP error! status: ${res.status}`);
+    }
+
+    const data = await res.json();
+    
+    // Update for new data structure - data.items contains the rows
+    tbody.innerHTML = "";
+
+    if (!data.items || data.items.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align: center;">No stock data available</td>
+        </tr>`;
+      return;
+    }
+
+    // Format currency
+    const formatCurrency = (amount) => {
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR'
+      }).format(amount).replace("INR", "₹");
+    };
+
+    // Update table rows
+    data.items.forEach(row => {
+      const statusClass = row.stock_status === 'out_of_stock' ? 'text-danger' :
+                         row.stock_status === 'low' ? 'text-warning' : 
+                         'text-success';
+
+      tbody.innerHTML += `
+        <tr>
+          <td>${row.id}</td>
+          <td>${row.medicine_name}</td>
+          <td>${row.supplier || '-'}</td>
+          <td class="${statusClass}">${row.stock_remaining}</td>
+          <td>${formatCurrency(row.price)}</td>
+          <td>${formatCurrency(row.total_value)}</td>
+        </tr>`;
+    });
+
+    // Update summary
+    document.getElementById("totalMedicines").textContent = data.summary.totalItems;
+    document.getElementById("totalQty").textContent = data.summary.totalStock.toLocaleString();
+    document.getElementById("totalValue").textContent = formatCurrency(data.summary.totalValue);
+
+  } catch (err) {
+    console.error("❌ Error fetching stock report:", err);
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6" style="text-align: center; color: var(--danger);">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          Failed to load stock report. Please try again.
+        </td>
+      </tr>`;
+  }
+}
+
+// Auto refresh every 30s
+let autoRefreshInterval;
+function startAutoRefresh() {
+  autoRefreshInterval = setInterval(loadStockReport, 30000);
+}
+function stopAutoRefresh() {
+  if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadStockReport();
+  startAutoRefresh();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopAutoRefresh();
+  } else {
+    loadStockReport();
+    startAutoRefresh();
+  }
+});
+</script>
+
+</body>
+</html>

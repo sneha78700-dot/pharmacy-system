@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Account</title>
+    <link rel="stylesheet" href="style.css"> </head>
+<body>
+    <div class="main-container">
+        <div class="illustration-panel">
+            <img src="medicine.jpg" alt="Medicine Illustration">
+        </div>
+        <div class="form-panel">
+            <form id="register-form">
+                <h2>Create an Account</h2>
+                <p>Fill in the details below to register.</p>
+                
+                <div class="user-type-toggle">
+                    <input type="radio" id="staff" name="userType" value="staff" checked>
+                    <label for="staff">Staff</label>
+                    <input type="radio" id="admin" name="userType" value="admin">
+                    <label for="admin">Admin</label>
+                </div>
+
+                <div class="input-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+
+                <button type="submit" class="btn-submit">Register</button>
+
+                <div class="bottom-link">
+                    <a href="/">Already have an account? Login</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('register-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const form = event.target;
+            
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: form.email.value,
+                    password: form.password.value,
+                    role: form.userType.value
+                }),
+            });
+            
+            const data = await response.json();
+            alert(data.message);
+
+            if (response.ok) {
+                // Agar registration safal ho, to login page par bhej dein
+                window.location.href = '/';
+            }
+        });
+    </script>
+</body>
+</html>

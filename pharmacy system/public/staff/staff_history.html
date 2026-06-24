@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Purchase History - Pharmacy Management</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+<div class="dashboard-container">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <i class="fa-solid fa-pills logo-icon"></i>
+      <span class="logo-text">PharmaSys</span>
+    </div>
+    <ul class="sidebar-menu">
+      <li><a href="staff_dashboard.html"><i class="fa-solid fa-tachograph-digital"></i><span>Dashboard</span></a></li>
+      <li><a href="staff_list.html"><i class="fa-solid fa-capsules"></i><span>Medicine List</span></a></li>
+      <li><a href="staff_stock.html"><i class="fa-solid fa-box-archive"></i><span>Stock View</span></a></li>
+      <li><a href="staff_billing.html"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing</span></a></li>
+      <li><a href="staff_purchase.html" class="active"><i class="fa-solid fa-truck"></i><span>Purchase History</span></a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <a href="/"><i class="fa-solid fa-right-from-bracket"></i><span>Logout</span></a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content" id="main-content">
+      <header class="main-header">
+        <div class="header-left">
+          <button id="sidebar-toggle" class="sidebar-toggle-btn">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <span class="header-title">Staff</span>
+        </div>
+        <div class="user-profile"><i class="fa-solid fa-user-circle"></i></div>
+      </header>
+
+    <div class="page-content">
+      <h2>Purchase History</h2>
+
+      <!-- Purchase History Table -->
+      <div class="card">
+        <h3>All Purchase Records</h3>
+        <table class="styled-table">
+          <thead>
+            <tr>
+              <th>Purchase ID</th>
+              <th>Supplier</th>
+              <th>Medicine</th>
+              <th>Quantity</th>
+              <th>Amount</th>
+              <th>Date</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="purchaseTable">
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const toggleButton = document.getElementById('sidebar-toggle');
+  const sidebar = document.getElementById('sidebar');
+  const mainContent = document.getElementById('main-content');
+
+  toggleButton.addEventListener('click', () => {
+    sidebar.classList.toggle('collapsed');
+    mainContent.classList.toggle('collapsed');
+  });
+
+  fetchPurchaseHistory();
+});
+
+const API_URL = "http://localhost:3000/purchase"; 
+
+async function fetchPurchaseHistory() {
+  try {
+    const res = await fetch(API_URL);
+    const data = await res.json();
+
+    const tbody = document.querySelector("#purchaseTable");
+    tbody.innerHTML = "";
+
+    data.forEach(purchase => {
+      tbody.innerHTML += `
+        <tr>
+          <td>#${purchase.purchase_id}</td>
+          <td>${purchase.supplier_name}</td>
+          <td>${purchase.medicine_name}</td>
+          <td>${purchase.quantity}</td>
+          <td>₹${purchase.amount}</td>
+          <td>${purchase.purchase_date ? purchase.purchase_date.split('T')[0] : '-'}</td>
+          <td><span class="status ${purchase.status.toLowerCase()}">${purchase.status}</span></td>
+        </tr>
+      `;
+    });
+  } catch (err) {
+    console.error("❌ Error loading purchase history:", err);
+  }
+}
+</script>
+</body>
+</html>
